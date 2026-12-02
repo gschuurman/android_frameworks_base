@@ -274,7 +274,13 @@ public final class StorageSessionController {
         Slog.i(TAG, "On user unlock " + userId);
         if (mExternalStorageServiceComponent == null) {
             final UserInfo info = mUserManager.getUserInfo(userId);
-            if (info != null && info.isFull()) {
+            // On headless system user mode the system user is not a full user, but its
+            // emulated volume is still mounted when it unlocks. Without the component that
+            // mount fails and schedules a storage reset ~10 s later, which kills every app
+            // of the foreground user that holds files on /storage/emulated.
+            if (info != null && (info.isFull()
+                    || (userId == UserHandle.USER_SYSTEM
+                            && UserManager.isHeadlessSystemUserMode()))) {
                 initExternalStorageServiceComponent(userId);
             }
         }
